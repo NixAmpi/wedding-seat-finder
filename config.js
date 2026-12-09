@@ -24,7 +24,7 @@ window.SEAT_CONFIG = {
 
   // Where the site is deployed. Used by qr.html for the QR code.
   // Leave "" to use the address qr.html is opened from.
-  siteUrl: "https://find-your-seat-9jb.pages.dev/",
+  siteUrl: "https://findmyseat.pages.dev/",
 
   // ---- Live editing (Supabase) ----
   // With these set, the guest list, seat plan, event details and theme come from the database,
