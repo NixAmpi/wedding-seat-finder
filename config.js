@@ -57,7 +57,7 @@ window.SEAT_CONFIG = {
   contact: {
     headline: "Want a seat finder for your event?",
     message: "Elegant, QR-ready seat finders for weddings, debuts and corporate events.",
-    messengerUrl: "https://m.me/your.page",   // set "" to hide the Messenger button
-    email: "hello@example.com"                // set "" to hide the email button
+    messengerUrl: "https://m.me/ma.ampeloquio14",   // set "" to hide the Messenger button
+    email: ""                                       // set "" to hide the email button
   }
 };
