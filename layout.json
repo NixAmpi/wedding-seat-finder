@@ -1,0 +1,21 @@
+{
+  "canvas": { "width": 360, "height": 580 },
+  "objects": [
+    { "h": 42, "w": 180, "x": 90, "y": 16, "id": "stage", "type": "stage", "label": "STAGE" },
+    { "h": 86, "w": 152, "x": 104, "y": 86, "id": "dance", "type": "dancefloor", "label": "DANCE FLOOR" },
+    { "h": 120, "w": 50, "x": 20, "y": 84, "id": "VIP A", "type": "rect", "label": "VIP A", "seats": 10 },
+    { "h": 120, "w": 50, "x": 290, "y": 84, "id": "VIP B", "type": "rect", "label": "VIP B", "seats": 10 },
+    { "h": 340, "x": 180, "y": 188, "id": "aisle", "type": "aisle" },
+    { "r": 21, "x": 52, "y": 248, "id": "1", "type": "round", "label": "1", "seats": 10 },
+    { "r": 21, "x": 118, "y": 310, "id": "2", "type": "round", "label": "2", "seats": 10 },
+    { "r": 21, "x": 52, "y": 372, "id": "3", "type": "round", "label": "3", "seats": 10 },
+    { "r": 21, "x": 118, "y": 434, "id": "4", "type": "round", "label": "4", "seats": 10 },
+    { "r": 21, "x": 52, "y": 496, "id": "5", "type": "round", "label": "5", "seats": 10 },
+    { "r": 21, "x": 308, "y": 248, "id": "6", "type": "round", "label": "6", "seats": 10 },
+    { "r": 21, "x": 242, "y": 310, "id": "7", "type": "round", "label": "7", "seats": 10 },
+    { "r": 21, "x": 308, "y": 372, "id": "8", "type": "round", "label": "8", "seats": 10 },
+    { "r": 21, "x": 242, "y": 434, "id": "9", "type": "round", "label": "9", "seats": 10 },
+    { "r": 21, "x": 308, "y": 496, "id": "10", "type": "round", "label": "10", "seats": 10 },
+    { "x": 180, "y": 560, "id": "entrance", "type": "label", "label": "ENTRANCE" }
+  ]
+}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Link preview template</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!--
+    Renders the 1200x630 link-preview image (og-image.png) from config.js and the active theme.
+    Open it at 1200x630 and take a screenshot. Add #icon to render the square
+    app icon instead (screenshot at 180x180 for apple-touch-icon.png). See README.
+    #theme=<id> previews another theme, e.g. og-template.html#theme=navy-gold (or #icon&theme=navy-gold)
+  -->
+  <script src="../config.js"></script>
+  <style>
+    /* Fallbacks only: theme.js sets every colour, font and decoration. */
+    :root { --background: #FAF8F3; --card: #FFFFFF; --light: #E8EEE9; --mid: #B7C7BB; --primary: #8AA394; --accent: #C9A96E; --ink: #1F2A24; --muted: #7A847E;
+      --text: var(--ink); --text-soft: color-mix(in srgb, var(--muted) 72%, var(--ink)); --btn-bg: var(--ink); --btn-fg: var(--background);
+      --font-display: "Cormorant Garamond", serif; --font-script: "Great Vibes", cursive; --font-ui: "Jost", sans-serif;
+      --deco-tl: url("eucalyptus.svg"); --deco-br: url("sprig.svg"); }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { display: grid; place-items: center; background: var(--background); color: var(--text); font-family: var(--font-ui); position: relative; }
+    .leaf { position: absolute; width: 360px; aspect-ratio: 1; background: var(--primary); opacity: .42; -webkit-mask: var(--src) no-repeat center / contain; mask: var(--src) no-repeat center / contain; }
+    .tl { --src: var(--deco-tl); top: -20px; left: -20px; }
+    .br { --src: var(--deco-br); right: -20px; bottom: -20px; }
+    [data-decoration="none"] .leaf { display: none; }
+    .glow { position: absolute; inset: 0; background: radial-gradient(closest-side at 50% 50%, color-mix(in srgb, var(--mid) 45%, transparent), transparent); }
+    .og { position: relative; text-align: center; }
+    .monogram { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin: 0 auto 22px; border-radius: 50%; border: 2px solid var(--accent); background: var(--card); }
+    .monogram::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); }
+    .monogram span { display: block; width: 130px; text-align: center; font-family: var(--font-script); font-size: 46px; line-height: 1; transform: translateY(4px); white-space: nowrap; }
+    .monogram.has-logo > span { display: none; }
+    .monogram-logo { width: 76%; height: 76%; object-fit: contain; border-radius: 50%; }
+    .og { width: 1040px; }
+    .names { font-family: var(--font-display); font-style: italic; font-weight: 500; font-size: 76px; line-height: 1; margin: 0; }
+    .meta { margin: 16px 0 0; font-size: 20px; letter-spacing: .24em; text-transform: uppercase; color: var(--text-soft); }
+    .rule { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px 0 18px; color: var(--accent); }
+    .rule::before, .rule::after { content: ""; width: 90px; height: 1.5px; background: var(--accent); }
+    .cta { font-family: var(--font-display); font-weight: 600; font-size: 40px; margin: 0; }
+
+    body.icon { background: var(--btn-bg); }
+    body.icon .leaf, body.icon .og, body.icon .glow { display: none; }
+    .icon-mono { display: none; }
+    body.icon .icon-mono { display: grid; place-items: center; width: 84vmin; height: 84vmin; border-radius: 50%; border: 1.2vmin solid var(--accent); position: relative; }
+    body.icon .icon-mono::after { content: ""; position: absolute; inset: 3vmin; border-radius: 50%; border: .5vmin solid color-mix(in srgb, var(--accent) 70%, transparent); }
+    body.icon .icon-mono span { display: block; width: 66vmin; text-align: center; font-family: var(--font-script); font-size: 23vmin; line-height: 1; color: var(--btn-fg); transform: translateY(2vmin); white-space: nowrap; }
+  </style>
+  <!-- after the fallback styles above, so the theme overrides them -->
+  <script src="../theme.js"></script>
+  <script src="../event.js"></script>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="leaf tl"></div>
+  <div class="leaf br"></div>
+  <div class="og">
+    <div class="monogram"><span data-event="initials" data-fit></span></div>
+    <p class="names" data-event="names" data-fit></p>
+    <p class="meta" data-event="meta" data-event-optional></p>
+    <div class="rule"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3c3 3.2 4.5 6.2 4.5 9S15 17.8 12 21c-3-3.2-4.5-6.2-4.5-9S9 6.2 12 3z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></div>
+    <p class="cta">Find your Seat</p>
+  </div>
+  <div class="icon-mono"><span data-event="initials" data-fit></span></div>
+  <script>
+    // names, initials, date and location come from config.js (event) via event.js
+    if (/icon/.test(location.hash)) document.body.classList.add('icon');
+  </script>
+</body>
+</html>

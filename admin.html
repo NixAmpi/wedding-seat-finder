@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seat Plan Editor · Find your Seat</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fonts are loaded by theme.js for the active theme -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="config.js"></script>
+  <script src="live.js" data-no-apply></script>
+  <script src="theme.js"></script>
+  <script src="event.js"></script>
+  <script src="plan.js" defer></script>
+  <script src="admin.js" defer></script>
+  <script src="pdf.js" defer></script>
+  <script src="admin-pdf.js" defer></script>
+</head>
+<body class="admin" data-tab="event">
+
+  <!-- ===== PIN screen (a light deterrent, not real security) ===== -->
+  <div class="pin-gate" id="pinGate" hidden>
+    <form class="pin-card" id="pinForm" autocomplete="off">
+      <div class="monogram" aria-hidden="true"><span data-event="initials" data-fit></span></div>
+      <h1 class="pin-title">Seat Plan Editor</h1>
+      <p class="pin-sub" id="pinSub">Enter the editor PIN to continue.</p>
+      <label class="visually-hidden" for="emailInput">Email</label>
+      <input id="emailInput" class="field login-field" type="email" autocomplete="username" placeholder="Email" hidden>
+      <label class="visually-hidden" for="pinInput" id="pinLabel">PIN</label>
+      <input id="pinInput" class="field pin-field" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">
+      <p class="pin-msg" id="pinMsg" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="pinSubmit">Unlock</button>
+      <a class="btn-text" href="./">Back to the guest page</a>
+    </form>
+  </div>
+
+  <div class="adm" id="app" hidden>
+    <!-- ===== Top bar ===== -->
+    <header class="adm-top">
+      <div class="adm-brand">
+        <span class="adm-mono" aria-hidden="true" data-event="initials"></span>
+        <div class="adm-brand-text">
+          <strong>Seat Plan Editor</strong>
+          <span class="label" data-event="names"></span>
+        </div>
+      </div>
+      <p class="adm-status" id="status" role="status" aria-live="polite">Loading…</p>
+      <div class="adm-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="importBtn" title="Load layout.json, guests.json or a CSV">Import</button>
+        <input type="file" id="importFile" accept=".json,.csv,.txt,application/json,text/csv" multiple hidden>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetBtn" title="Discard the draft and reload the published files">Reset</button>
+        <button type="button" class="btn btn-primary btn-sm" id="exportBtn">Export</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="versionsBtn" title="Earlier published versions: load one to undo a publish" hidden>Versions</button>
+        <button type="button" class="btn btn-primary btn-sm" id="publishBtn" title="Save to the live site. Guests see it the next time they open or refresh the page." hidden>Publish</button>
+        <button type="button" class="btn-text btn-text-sm" id="signOutBtn" hidden>Sign out</button>
+      </div>
+    </header>
+    <div class="adm-banner" id="banner" role="status" hidden></div>
+
+    <div class="adm-body">
+      <main class="adm-editor">
+        <div class="tabs" role="tablist" aria-label="Editor sections">
+          <button type="button" role="tab" class="tab" id="tab-event" aria-controls="panel-event" aria-selected="true">Event<span class="tab-long"> Details</span></button>
+          <button type="button" role="tab" class="tab" id="tab-layout" aria-controls="panel-layout" aria-selected="false" tabindex="-1">Layout</button>
+          <button type="button" role="tab" class="tab" id="tab-guests" aria-controls="panel-guests" aria-selected="false" tabindex="-1">Guests <span class="tab-count" id="guestTabCount"></span></button>
+          <button type="button" role="tab" class="tab" id="tab-theme" aria-controls="panel-theme" aria-selected="false" tabindex="-1">Theme</button>
+          <button type="button" role="tab" class="tab" id="tab-pdf" aria-controls="panel-pdf" aria-selected="false" tabindex="-1"><span class="tab-long">Export </span>PDF</button>
+          <button type="button" role="tab" class="tab tab-preview" id="tab-preview" aria-controls="previewPane" aria-selected="false" tabindex="-1">Preview</button>
+        </div>
+
+        <!-- ===== Event Details tab ===== -->
+        <section class="panel panel-event" id="panel-event" role="tabpanel" aria-labelledby="tab-event">
+          <div class="theme-scroll">
+            <div class="th-head">
+              <h2 class="th-title">Event details</h2>
+              <p class="th-sub">Names, date and place. Used on the guest page, the browser tab, the favicon, the link preview and the QR card. <span class="th-status" id="eventStatus"></span></p>
+            </div>
+
+            <div class="ev-layout">
+              <div class="ev-form">
+                <fieldset class="th-box">
+                  <legend>The couple</legend>
+                  <div class="two-col">
+                    <label class="ins-field" for="evPartner1">Partner 1 name
+                      <input type="text" id="evPartner1" class="ins-input" data-ev="partner1" maxlength="40" autocomplete="off" autocapitalize="words">
+                    </label>
+                    <label class="ins-field" for="evPartner2">Partner 2 name
+                      <input type="text" id="evPartner2" class="ins-input" data-ev="partner2" maxlength="40" autocomplete="off" autocapitalize="words">
+                    </label>
+                  </div>
+                  <div class="two-col">
+                    <label class="ins-field" for="evSeparator">Between the names
+                      <select id="evSeparator" class="select" data-ev="separator"></select>
+                    </label>
+                    <div class="ins-field">
+                      <label for="evInitials">Monogram initials</label>
+                      <div class="ev-inline">
+                        <input type="text" id="evInitials" class="ins-input" maxlength="9" autocomplete="off" aria-describedby="evInitialsHint">
+                        <button type="button" class="btn-text btn-text-sm" id="evInitialsAuto" hidden>Auto</button>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="ins-hint" id="evInitialsHint"></p>
+                </fieldset>
+
+                <fieldset class="th-box">
+                  <legend>Date &amp; place</legend>
+                  <div class="two-col">
+                    <label class="ins-field" for="evDate">Wedding date
+                      <input type="date" id="evDate" class="ins-input" data-ev="date">
+                    </label>
+                    <label class="ins-field" for="evTime"><span>Ceremony time <span class="ev-opt">(optional)</span></span>
+                      <input type="time" id="evTime" class="ins-input" data-ev="time">
+                    </label>
+                  </div>
+                  <label class="ins-field" for="evDateFormat">How the date is shown
+                    <select id="evDateFormat" class="select" data-ev="dateFormat"></select>
+                  </label>
+                  <div class="two-col">
+                    <label class="ins-field" for="evVenue"><span>Venue name <span class="ev-opt">(optional)</span></span>
+                      <input type="text" id="evVenue" class="ins-input" data-ev="venue" maxlength="60" autocomplete="off" placeholder="e.g. Fernwood Gardens">
+                    </label>
+                    <label class="ins-field" for="evLocation">City / location
+                      <input type="text" id="evLocation" class="ins-input" data-ev="location" maxlength="60" autocomplete="off" placeholder="e.g. Quezon City">
+                    </label>
+                  </div>
+                  <p class="ins-hint">The header shows the date · location. Time and venue appear on a small line under it.</p>
+                </fieldset>
+
+                <fieldset class="th-box">
+                  <legend>Extras (optional)</legend>
+                  <div class="ins-field">
+                    <label for="evHashtag">Wedding hashtag</label>
+                    <div class="ev-inline">
+                      <input type="text" id="evHashtag" class="ins-input" data-ev="hashtag" maxlength="60" autocomplete="off" spellcheck="false">
+                      <button type="button" class="btn-text btn-text-sm" id="evHashtagSuggest" hidden></button>
+                    </div>
+                  </div>
+                  <label class="ins-field" for="evWelcome">Welcome message
+                    <textarea id="evWelcome" class="ins-input ev-textarea" data-ev="welcome" rows="2" maxlength="160" placeholder="e.g. We're so happy you're here!"></textarea>
+                  </label>
+                  <p class="ins-hint">The welcome message shows under the header; the hashtag shows after a guest finds their table and on the QR card.</p>
+                </fieldset>
+
+                <div class="th-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="exportEventBtn">Export event files</button>
+                </div>
+                <p class="ins-hint">Downloads <strong>config.js</strong>, <strong>index.html</strong> (browser tab and link-preview text) and <strong>favicon.svg</strong> (goes in the <em>assets</em> folder). The main Export button includes them too when something changed.</p>
+              </div>
+
+              <aside class="ev-preview" aria-label="Header preview">
+                <p class="label ev-preview-label">Header preview · 360 px phone</p>
+                <div class="ev-phone">
+                  <header class="hero ev-hero">
+                    <div class="monogram" aria-hidden="true"><span data-event="initials" data-fit></span></div>
+                    <p class="hero-names" data-event="names" data-fit></p>
+                    <p class="hero-meta label" data-event="meta" data-event-split data-event-optional></p>
+                    <p class="hero-when" data-event="when" data-event-optional hidden></p>
+                    <p class="hero-welcome" data-event="welcome" data-event-optional hidden></p>
+                  </header>
+                  <p class="ev-tab-title"><span class="ev-favicon" id="evFavicon" aria-hidden="true"></span><span data-event-template="Find your Seat · {names}"></span></p>
+                </div>
+                <p class="ins-hint ev-fit-note" id="evFitNote" role="status"></p>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Export PDF tab ===== -->
+        <section class="panel panel-pdf" id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" hidden>
+          <div class="theme-scroll">
+            <div class="th-head">
+              <h2 class="th-title">Export PDF</h2>
+              <p class="th-sub">Print-ready seating documents in your theme's colours, fonts and monogram, made in this browser from the current draft. <span class="th-status" id="pdfStatus" role="status"></span></p>
+            </div>
+
+            <div class="pdf-layout">
+              <div class="pdf-form">
+                <div class="pdf-docs" role="group" aria-label="Documents">
+                  <div class="pdf-doc" data-doc="poster">
+                    <label class="pdf-check"><input type="checkbox" data-pdf-select="poster" checked>
+                      <span><strong>Seating Chart Poster</strong><small>The venue map as sharp vectors, the number of guests under each table, and the QR code. For an easel at the entrance.</small></span></label>
+                    <div class="pdf-opts">
+                      <label class="ins-field">Size
+                        <select class="select" data-pdf-opt="posterSize"><option value="a4">A4</option><option value="a3">A3</option><option value="a2">A2</option><option value="18x24">18 × 24 in</option><option value="24x36">24 × 36 in</option></select></label>
+                      <label class="ins-field">Orientation
+                        <select class="select" data-pdf-opt="posterOrient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+                    </div>
+                    <button type="button" class="btn-text btn-text-sm pdf-show" data-pdf-preview="poster">Preview</button>
+                  </div>
+
+                  <div class="pdf-doc" data-doc="byTable">
+                    <label class="pdf-check"><input type="checkbox" data-pdf-select="byTable" checked>
+                      <span><strong>Guest List by Table</strong><small>For the coordinator and ushers: VIP tables first, then 1, 2, 3…, each table kept whole on one page.</small></span></label>
+                    <div class="pdf-opts">
+                      <label class="ins-field">Paper
+                        <select class="select" data-pdf-opt="listSize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="a3">A3</option></select></label>
+                      <label class="ins-field">Orientation
+                        <select class="select" data-pdf-opt="listOrient"><option value="portrait">Portrait (2 columns)</option><option value="landscape">Landscape (3 columns)</option></select></label>
+                    </div>
+                    <button type="button" class="btn-text btn-text-sm pdf-show" data-pdf-preview="byTable">Preview</button>
+                  </div>
+
+                  <div class="pdf-doc" data-doc="alpha">
+                    <label class="pdf-check"><input type="checkbox" data-pdf-select="alpha" checked>
+                      <span><strong>Alphabetical Guest List</strong><small>For the welcome table: name → table, A to Z with letter dividers, in 2 columns. Uses the same paper as the list above.</small></span></label>
+                    <button type="button" class="btn-text btn-text-sm pdf-show" data-pdf-preview="alpha">Preview</button>
+                  </div>
+
+                  <div class="pdf-doc" data-doc="cards">
+                    <label class="pdf-check"><input type="checkbox" data-pdf-select="cards" checked>
+                      <span><strong>Table Number Cards</strong><small>One card per table with crop marks for cutting.</small></span></label>
+                    <div class="pdf-opts pdf-opts-3">
+                      <label class="ins-field">Card size
+                        <select class="select" data-pdf-opt="cardSize"><option value="4x6">4 × 6 in</option><option value="5x7">5 × 7 in</option><option value="a6">A6</option></select></label>
+                      <label class="ins-field">Per sheet
+                        <select class="select" data-pdf-opt="perPage"><option value="2">2 per page</option><option value="4">4 per page</option></select></label>
+                      <label class="ins-field">Sheet
+                        <select class="select" data-pdf-opt="cardSheet"><option value="a4">A4</option><option value="letter">US Letter</option><option value="a3">A3</option></select></label>
+                    </div>
+                    <label class="toggle pdf-toggle"><input type="checkbox" data-pdf-opt="cardNames" checked> <span>Show the guests' names on each card</span></label>
+                    <button type="button" class="btn-text btn-text-sm pdf-show" data-pdf-preview="cards">Preview</button>
+                  </div>
+
+                  <div class="pdf-doc" data-doc="qr">
+                    <label class="pdf-check"><input type="checkbox" data-pdf-select="qr" checked>
+                      <span><strong>QR Stand Card</strong><small>The 4 × 6 in card from qr.html, as a PDF.</small></span></label>
+                    <button type="button" class="btn-text btn-text-sm pdf-show" data-pdf-preview="qr">Preview</button>
+                  </div>
+                </div>
+
+                <fieldset class="th-box">
+                  <legend>All documents</legend>
+                  <div class="two-col">
+                    <label class="ins-field" for="pdfColor">Colours
+                      <select id="pdfColor" class="select" data-pdf-opt="color"><option value="theme">Theme colours</option><option value="bw">Print-friendly black &amp; white (saves ink)</option></select></label>
+                    <label class="ins-field" for="pdfMargin">Margins
+                      <select id="pdfMargin" class="select" data-pdf-opt="margin"><option value="narrow">Narrow (10 mm)</option><option value="normal">Normal (15 mm)</option><option value="wide">Wide (20 mm)</option></select></label>
+                  </div>
+                  <label class="toggle pdf-toggle"><input type="checkbox" data-pdf-opt="seatCounts" checked> <span>Show seat counts (8/10 seats instead of 8 guests)</span></label>
+                  <label class="toggle pdf-toggle"><input type="checkbox" data-pdf-opt="showQr" checked> <span>Show the QR code on the poster</span></label>
+                </fieldset>
+
+                <div class="th-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="pdfExportAll">Export selected</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="pdfPrintBtn">Print instead</button>
+                </div>
+                <p class="ins-hint">Several documents download together as one .zip; a single one as a PDF. <strong>Print instead</strong> opens your browser's print dialog for the document in the preview. Use it if the PDF download doesn't work; "Save as PDF" is in that dialog too.</p>
+              </div>
+
+              <aside class="pdf-preview-col" aria-label="Page 1 preview">
+                <p class="label pdf-preview-label">Page 1 preview · <span id="pdfPreviewName"></span></p>
+                <div class="pdf-preview" id="pdfPreview"><p class="pdf-loading">Preparing…</p></div>
+                <p class="ins-hint pdf-info" id="pdfPreviewInfo" role="status"></p>
+                <div class="pdf-preview-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="pdfDownloadOne">Download this PDF</button>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Layout tab ===== -->
+        <section class="panel panel-layout" id="panel-layout" role="tabpanel" aria-labelledby="tab-layout" hidden>
+          <div class="toolbar" role="toolbar" aria-label="Layout tools">
+            <div class="tb-group tb-add">
+              <button type="button" class="tb-btn" data-add="round"><span aria-hidden="true">+</span> Round table</button>
+              <button type="button" class="tb-btn" data-add="long"><span aria-hidden="true">+</span> Long table</button>
+              <button type="button" class="tb-btn" data-add="rect"><span aria-hidden="true">+</span> VIP</button>
+              <button type="button" class="tb-btn" data-add="stage"><span aria-hidden="true">+</span> Stage</button>
+              <button type="button" class="tb-btn" data-add="dancefloor"><span aria-hidden="true">+</span> Dance floor</button>
+              <button type="button" class="tb-btn" data-add="label"><span aria-hidden="true">+</span> Label</button>
+              <button type="button" class="tb-btn" data-add="aisle"><span aria-hidden="true">+</span> Aisle</button>
+            </div>
+            <div class="tb-group tb-view">
+              <button type="button" class="tb-icon" id="undoBtn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+              <button type="button" class="tb-icon" id="redoBtn" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <label class="toggle"><input type="checkbox" id="snapToggle" checked> <span>Snap to grid</span></label>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" class="tb-icon" id="zoomOutBtn" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+              <output class="zoom-level" id="zoomLevel">100%</output>
+              <button type="button" class="tb-icon" id="zoomInBtn" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+              <button type="button" class="tb-icon" id="zoomFitBtn" aria-label="Fit to screen" title="Fit to screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            </div>
+          </div>
+
+          <div class="layout-main">
+            <div class="canvas-wrap" id="canvasWrap" tabindex="0"
+                 aria-label="Seat plan canvas. Drag objects to move them. With an object selected, arrow keys nudge it, Delete removes it, Ctrl+D duplicates it.">
+              <div class="canvas-stage" id="canvasStage"></div>
+            </div>
+            <aside class="inspector" id="inspector" aria-label="Selected object"></aside>
+          </div>
+
+          <div class="arrange">
+            <span class="label">Auto-arrange tables</span>
+            <button type="button" class="tb-btn" data-arrange="zigzag">Two columns zigzag</button>
+            <button type="button" class="tb-btn" data-arrange="grid">Grid</button>
+            <button type="button" class="tb-btn" data-arrange="ushape">U-shape</button>
+          </div>
+        </section>
+
+        <!-- ===== Guests tab ===== -->
+        <section class="panel panel-guests" id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
+          <div class="toolbar" role="toolbar" aria-label="Guest tools">
+            <div class="tb-group grow">
+              <div class="combo combo-sm g-search">
+                <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <label class="visually-hidden" for="gSearch">Search guests</label>
+                <input id="gSearch" class="field field-sm" type="search" placeholder="Search name or table" autocomplete="off" spellcheck="false">
+              </div>
+              <label class="sort">
+                <span class="visually-hidden">Sort by</span>
+                <select id="gSort" class="select">
+                  <option value="name">Sort: Name A–Z</option>
+                  <option value="table">Sort: Table</option>
+                  <option value="added">Sort: Order added</option>
+                </select>
+              </label>
+            </div>
+            <div class="tb-group">
+              <button type="button" class="btn btn-primary btn-sm" id="addGuestBtn"><span aria-hidden="true">+</span> Add guest</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="csvBtn">Import CSV</button>
+            </div>
+          </div>
+          <div class="cap-summary" id="capSummary" aria-label="Seats per table"></div>
+          <div class="g-warnings" id="gWarnings" aria-live="polite"></div>
+          <div class="gtable-wrap">
+            <table class="gtable">
+              <thead><tr><th scope="col">Name</th><th scope="col">Table</th><th scope="col"><span class="visually-hidden">Delete</span></th></tr></thead>
+              <tbody id="gRows"></tbody>
+            </table>
+            <p class="g-empty" id="gEmpty" hidden></p>
+          </div>
+        </section>
+
+        <!-- ===== Theme tab ===== -->
+        <section class="panel panel-theme" id="panel-theme" role="tabpanel" aria-labelledby="tab-theme" hidden>
+          <div class="theme-scroll">
+            <div class="th-section">
+              <div class="th-head">
+                <h2 class="th-title">Themes</h2>
+                <p class="th-sub">Pick the couple's motif. The live preview changes instantly. <span class="th-status" id="themeStatus"></span></p>
+              </div>
+              <div class="preset-grid" id="presetGrid" role="radiogroup" aria-label="Theme presets"></div>
+            </div>
+
+            <div class="th-section">
+              <div class="th-head">
+                <h2 class="th-title">Customize</h2>
+                <p class="th-sub">Changes start a custom copy, so the presets stay as they are.</p>
+              </div>
+
+              <div class="gen-row">
+                <label class="gen-label" for="genColor">Generate from one colour</label>
+                <input type="color" id="genColor" class="color-pick color-pick-lg" value="#4169e1">
+                <button type="button" class="btn btn-ghost btn-sm" id="genBtn">Build palette</button>
+                <p class="ins-hint">Pick the couple's main colour (e.g. royal blue). We'll make light and deep shades, a soft background and a complementary accent.</p>
+              </div>
+
+              <div class="th-grid">
+                <fieldset class="th-box">
+                  <legend>Colours</legend>
+                  <div id="colorMain"></div>
+                  <details class="more-colors">
+                    <summary>More colours</summary>
+                    <div id="colorMore"></div>
+                  </details>
+                </fieldset>
+
+                <fieldset class="th-box">
+                  <legend>Style</legend>
+                  <label class="ins-field" for="fontPair">Fonts
+                    <select id="fontPair" class="select"></select>
+                  </label>
+                  <div class="two-col">
+                    <label class="ins-field" for="decoSelect">Decoration
+                      <select id="decoSelect" class="select"></select>
+                    </label>
+                    <label class="ins-field" for="effectSelect">Celebration effect
+                      <select id="effectSelect" class="select"></select>
+                    </label>
+                  </div>
+                  <label class="ins-field" for="radiusRange">Corner roundness <output id="radiusOut" for="radiusRange"></output>
+                    <input type="range" id="radiusRange" min="0" max="32" step="1">
+                  </label>
+                  <div class="logo-row">
+                    <div class="logo-preview" id="logoPreview" aria-hidden="true"></div>
+                    <div class="logo-actions">
+                      <span class="ins-field">Monogram or logo</span>
+                      <div class="logo-btns">
+                        <button type="button" class="btn btn-ghost btn-sm" id="logoUpload">Upload PNG / SVG</button>
+                        <button type="button" class="btn-text btn-text-sm danger" id="logoRemove" hidden>Remove</button>
+                      </div>
+                      <input type="file" id="logoFile" accept="image/png,image/svg+xml,image/jpeg,image/webp" hidden>
+                      <p class="ins-hint">Replaces the script initials. Saved inside themes.json, so keep it small (under 100 KB).</p>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="contrast-box" id="contrastBox" role="status" aria-live="polite"></div>
+
+              <div class="th-actions">
+                <label class="ins-field th-name" for="themeName">Theme name
+                  <input type="text" id="themeName" class="ins-input" maxlength="40" autocomplete="off">
+                </label>
+                <button type="button" class="btn btn-ghost btn-sm" id="saveThemeBtn">Save as new theme</button>
+                <button type="button" class="btn btn-primary btn-sm" id="exportThemeBtn">Export theme files</button>
+              </div>
+              <p class="ins-hint">Export downloads <strong>themes.json</strong> and <strong>config.js</strong> with this theme switched on. Put both in the project folder and redeploy.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ===== Live preview ===== -->
+      <aside class="adm-preview" id="previewPane" role="tabpanel" aria-label="Live preview">
+        <div class="preview-head">
+          <span class="label">Live preview</span>
+          <span class="preview-links">
+            <button type="button" class="btn-text btn-text-sm" id="previewReload">Reload</button>
+            <a class="btn-text btn-text-sm" href="./" target="_blank" rel="noopener">Open guest page ↗</a>
+          </span>
+        </div>
+        <div class="preview-ctrls">
+          <div class="seg" role="group" aria-label="Preview page">
+            <button type="button" data-pview="guest" aria-pressed="true">Guest page</button>
+            <button type="button" data-pview="result" aria-pressed="false">Found</button>
+            <button type="button" data-pview="plan" aria-pressed="false">Seat plan</button>
+            <button type="button" data-pview="qr" aria-pressed="false">QR card</button>
+          </div>
+          <div class="seg" role="group" aria-label="Preview frame">
+            <button type="button" data-pframe="phone" aria-pressed="true">Phone</button>
+            <button type="button" data-pframe="desktop" aria-pressed="false">Desktop</button>
+          </div>
+        </div>
+        <div class="phone" id="phoneFrame">
+          <iframe id="previewFrame" title="Guest page preview" src="./?preview=1"></iframe>
+        </div>
+        <p class="preview-note">Shows your unsaved draft. Guests only see changes after you export and redeploy.</p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===== CSV import ===== -->
+  <dialog class="adm-dialog" id="csvDialog" aria-labelledby="csvTitle">
+    <form method="dialog" class="dlg-body" id="csvForm">
+      <h2 class="dlg-title" id="csvTitle">Import guests from CSV</h2>
+      <p class="dlg-text">Paste rows straight from Google Sheets or Excel, or choose a .csv file. Use two columns, <strong>name</strong> and <strong>table</strong>. A header row is optional.</p>
+      <label class="visually-hidden" for="csvText">CSV rows</label>
+      <textarea id="csvText" class="csv-text" rows="9" spellcheck="false" placeholder="name,table&#10;Alyssa Ramos,3&#10;Miguel Santos,VIP A"></textarea>
+      <div class="dlg-row">
+        <label class="btn btn-ghost btn-sm file-btn">Choose file… <input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv"></label>
+        <fieldset class="radio-row">
+          <legend class="visually-hidden">Import mode</legend>
+          <label><input type="radio" name="csvMode" value="append" checked> Add to list</label>
+          <label><input type="radio" name="csvMode" value="replace"> Replace list</label>
+        </fieldset>
+      </div>
+      <p class="dlg-preview" id="csvPreview" aria-live="polite"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="csvCancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="csvImport" disabled>Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Published versions (Supabase) ===== -->
+  <dialog class="adm-dialog" id="versionsDialog" aria-labelledby="versionsTitle">
+    <form method="dialog" class="dlg-body">
+      <h2 class="dlg-title" id="versionsTitle">Published versions</h2>
+      <p class="dlg-text">Every Publish is kept here. <strong>Load</strong> puts that version in the editor; check it, then click <strong>Publish</strong> to make it live again.</p>
+      <ul class="version-list" id="versionList" aria-live="polite"></ul>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="versionsClose">Close</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

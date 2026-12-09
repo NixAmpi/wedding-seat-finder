@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><!-- printed card: always the light palette -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-event-template="QR Table Card · {names}">QR Table Card · Find your Seat</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="config.js"></script>
+  <script src="live.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    /* Fallbacks only: theme.js sets every colour, font and decoration from the active theme. */
+    :root {
+      --background: #FAF8F3; --card: #FFFFFF; --light: #E8EEE9; --mid: #B7C7BB; --primary: #8AA394; --primary-dark: #5E7A6A;
+      --accent: #C9A96E; --ink: #1F2A24; --muted: #7A847E; --shadow-rgb: 31, 42, 36;
+      --text: var(--ink); --text-soft: color-mix(in srgb, var(--muted) 72%, var(--ink));
+      --gold-strong: color-mix(in srgb, var(--accent) 72%, var(--ink)); --btn-bg: var(--ink); --btn-fg: var(--background);
+      --font-display: "Cormorant Garamond", Georgia, serif; --font-script: "Great Vibes", cursive; --font-ui: "Jost", system-ui, sans-serif;
+      --deco-tl: url("assets/eucalyptus.svg"); --deco-br: url("assets/sprig.svg");
+      --radius-ui: 12px;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font-variant-numeric: lining-nums; background: var(--background); color: var(--text); font-family: var(--font-ui); }
+
+    /* ---- Toolbar (screen only) ---- */
+    .toolbar { max-width: 520px; margin: 0 auto; padding: 20px 16px 0; display: grid; gap: 10px; }
+    .toolbar label { font-size: 11.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--text-soft); }
+    .toolbar input { width: 100%; height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink);
+      border: 1px solid var(--mid); border-radius: var(--radius-ui); background: var(--card); outline: none; }
+    .toolbar input:focus { border-color: var(--gold-strong); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .row { display: flex; gap: 10px; }
+    .btn { flex: 1; min-height: 48px; border-radius: var(--radius-ui); font: inherit; font-weight: 500; letter-spacing: .04em; cursor: pointer;
+      border: 1px solid var(--mid); background: var(--card); color: var(--text); transition: transform .2s var(--ease); }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
+    .btn:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 3px; }
+    .tip { margin: 0; font-size: 13px; color: var(--text-soft); }
+
+    /* ---- 4 x 6 in card ---- */
+    .sheet { display: flex; justify-content: center; padding: 24px 16px 40px; }
+    .card {
+      position: relative; overflow: hidden;
+      width: min(100%, 4in); aspect-ratio: 4 / 6;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 7% 9%;
+      background: var(--card);
+      border: 1px solid var(--light);
+      box-shadow: 0 1px 2px rgba(var(--shadow-rgb), .06), 0 20px 40px rgba(var(--shadow-rgb), .08);
+      text-align: center;
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 10px; pointer-events: none;
+      border: .6px solid color-mix(in srgb, var(--accent) 70%, transparent);
+    }
+    .leaf { position: absolute; width: 38%; aspect-ratio: 1; pointer-events: none; opacity: .4; background: var(--primary);
+      -webkit-mask: var(--src) no-repeat center / contain; mask: var(--src) no-repeat center / contain; }
+    .leaf-tl { --src: var(--deco-tl); top: -6px; left: -6px; }
+    .leaf-br { --src: var(--deco-br); right: -6px; bottom: -6px; }
+    [data-decoration="none"] .leaf { display: none; }
+
+    .monogram { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+      border: 1px solid var(--accent); margin-bottom: 10px; }
+    .monogram::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: .5px solid color-mix(in srgb, var(--accent) 70%, transparent); }
+    .monogram span { display: block; width: 50px; text-align: center; font-family: var(--font-script); font-size: 18px; line-height: 1; transform: translateY(2px); white-space: nowrap; }
+    .names { align-self: stretch; text-align: center; margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 500; font-size: 26px; line-height: 1.1; outline: none; overflow-wrap: anywhere; }
+    .hashtag { margin: 6px 0 0; font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 13px; color: var(--text); }
+    .meta { margin: 4px 0 0; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--text-soft); outline: none; }
+    .divider { display: flex; align-items: center; gap: 8px; margin: 12px 0 14px; color: var(--accent); }
+    .divider::before, .divider::after { content: ""; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent)); }
+    .divider::after { background: linear-gradient(90deg, var(--accent), transparent); }
+    .title { margin: 0 0 12px; font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1; }
+    .qr-frame { position: relative; width: 58%; padding: 10px; border-radius: 18px; background: #fff;
+      border: 1px solid var(--mid); box-shadow: 0 0 0 4px var(--background), 0 0 0 5px color-mix(in srgb, var(--accent) 60%, transparent); }
+    #qr { width: 100%; aspect-ratio: 1; }
+    #qr img, #qr canvas { display: block; width: 100% !important; height: auto !important; image-rendering: pixelated; border-radius: 6px; }
+    .scan { margin: 14px 0 2px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--text-soft); }
+    .url { margin: 0; font-size: 10px; color: var(--text-soft); word-break: break-all; }
+    [contenteditable]:hover { background: color-mix(in srgb, var(--light) 50%, transparent); border-radius: 4px; }
+    .monogram.has-logo > span { display: none; }
+    .monogram-logo { width: 78%; height: 78%; object-fit: contain; border-radius: 50%; }
+
+    @media print {
+      @page { size: 4in 6in; margin: 0; }
+      html, body { width: 4in; height: 6in; background: #fff; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .sheet { padding: 0; }
+      .card { width: 4in; height: 6in; aspect-ratio: auto; box-shadow: none; border: 0; }
+      [contenteditable]:hover { background: none; }
+    }
+  </style>
+  <!-- after the fallback styles above, so the theme overrides them -->
+  <script src="theme.js"></script>
+  <script src="event.js"></script>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <label for="url">Link the QR code opens</label>
+    <input id="url" type="url" inputmode="url" spellcheck="false" autocomplete="off">
+    <div class="row">
+      <button type="button" class="btn" id="download">Download QR (PNG)</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+    </div>
+    <p class="tip">Prints as a 4 × 6 in card (set margins to “None” and scale to 100%). Click the names or date to edit them. Always test-scan a printed card.</p>
+  </div>
+
+  <main class="sheet">
+    <section class="card" aria-label="Table card">
+      <div class="leaf leaf-tl" aria-hidden="true"></div>
+      <div class="leaf leaf-br" aria-hidden="true"></div>
+      <!-- Filled from config.js (event) by event.js; click the names or date to change them for one print -->
+      <div class="monogram" aria-hidden="true"><span data-event="initials" data-fit></span></div>
+      <h1 class="names" data-event="names" data-fit contenteditable="true" spellcheck="false"></h1>
+      <p class="meta" data-event="meta" data-event-optional contenteditable="true" spellcheck="false"></p>
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 3c3 3.2 4.5 6.2 4.5 9S15 17.8 12 21c-3-3.2-4.5-6.2-4.5-9S9 6.2 12 3z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></div>
+      <h2 class="title">Find your Seat</h2>
+      <div class="qr-frame"><div id="qr" role="img" aria-label="QR code"></div></div>
+      <p class="scan">Scan with your phone camera</p>
+      <p class="url" id="urlText"></p>
+      <p class="hashtag" data-event="hashtag" data-event-optional hidden></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var cfg = window.SEAT_CONFIG || {};
+
+
+      var input = document.getElementById('url'), box = document.getElementById('qr');
+      var here = location.origin && location.origin !== 'null' ? location.origin + location.pathname.replace(/qr\.html$/, '') : '';
+      input.value = cfg.siteUrl || here;
+
+      function render() {
+        var url = input.value.trim();
+        document.getElementById('urlText').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+        box.textContent = '';
+        if (!url) return;
+        if (typeof QRCode === 'undefined') { box.textContent = 'Could not load the QR library. Check your connection.'; return; }
+        new QRCode(box, {
+          text: url, width: 720, height: 720,
+          colorDark: qrInk(),
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        box.removeAttribute('title');
+      }
+      // QR foreground = the theme's text colour, darkened if needed so phones can always scan it (7:1 on white).
+      function qrInk() {
+        var T = window.Theme, ink = T && T.current ? T.current.colors.text : '#1F2A24';
+        return T ? T.color.ensure(ink, '#FFFFFF', 7, '#000000') : ink;
+      }
+      window.addEventListener('themechange', function () { render(); });
+      var timer;
+      input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(render, 250); });
+      document.getElementById('download').addEventListener('click', function () {
+        var c = box.querySelector('canvas');
+        if (!c) return;
+        var a = document.createElement('a');
+        a.href = c.toDataURL('image/png');
+        a.download = 'find-your-seat-qr.png';
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

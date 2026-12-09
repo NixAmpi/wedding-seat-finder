@@ -1,0 +1,249 @@
+[
+  {
+    "id": "sage-garden",
+    "dark": {
+      "text": "#F3EFE6",
+      "muted": "#A9B3AD",
+      "accent": "#D4B77F",
+      "surface": "#1D2A23",
+      "background": "#16201B"
+    },
+    "name": "Sage Garden",
+    "fonts": {
+      "body": "Jost",
+      "script": "Great Vibes",
+      "display": "Cormorant Garamond"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#C9A96E",
+      "text": "#1F2A24",
+      "light": "#E8EEE9",
+      "muted": "#7A847E",
+      "accent": "#C9A96E",
+      "primary": "#8AA394",
+      "background": "#FAF8F3",
+      "primaryDark": "#5E7A6A",
+      "tableHighlight": "#5E7A6A"
+    },
+    "effect": "petals",
+    "radius": 20,
+    "decoration": "eucalyptus"
+  },
+  {
+    "id": "dusty-blue",
+    "name": "Dusty Blue",
+    "fonts": {
+      "body": "Jost",
+      "script": "Great Vibes",
+      "display": "Cormorant Garamond"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#D4AF37",
+      "text": "#1E2A38",
+      "light": "#DCE6F0",
+      "muted": "#7B8794",
+      "accent": "#C0C7D1",
+      "primary": "#5B7A9D",
+      "background": "#F6F8FB",
+      "primaryDark": "#3E5A7A",
+      "tableHighlight": "#3E5A7A"
+    },
+    "effect": "petals",
+    "radius": 20,
+    "decoration": "eucalyptus"
+  },
+  {
+    "id": "navy-gold",
+    "name": "Navy & Gold",
+    "fonts": {
+      "body": "Mulish",
+      "script": "Pinyon Script",
+      "display": "EB Garamond"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#C5A253",
+      "text": "#141D2B",
+      "light": "#E2E7EF",
+      "muted": "#6E7787",
+      "accent": "#C5A253",
+      "primary": "#34507A",
+      "background": "#F8F6F1",
+      "primaryDark": "#1B2A41",
+      "tableHighlight": "#1B2A41"
+    },
+    "effect": "sparkles",
+    "radius": 8,
+    "decoration": "geometric"
+  },
+  {
+    "id": "blush-rose",
+    "name": "Blush & Rose",
+    "fonts": {
+      "body": "Karla",
+      "script": "Alex Brush",
+      "display": "Lora"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#B76E79",
+      "text": "#3A2428",
+      "light": "#F6E4E1",
+      "muted": "#8E7A7C",
+      "accent": "#B76E79",
+      "primary": "#D4A3A3",
+      "background": "#FCF7F5",
+      "primaryDark": "#A2656A",
+      "tableHighlight": "#A2656A"
+    },
+    "effect": "petals",
+    "radius": 24,
+    "decoration": "roses"
+  },
+  {
+    "id": "terracotta-boho",
+    "name": "Terracotta Boho",
+    "fonts": {
+      "body": "DM Sans",
+      "script": "Sacramento",
+      "display": "Fraunces"
+    },
+    "colors": {
+      "card": "#FFFDF9",
+      "ring": "#B8965A",
+      "text": "#3B2A20",
+      "light": "#F1E2D3",
+      "muted": "#8A7768",
+      "accent": "#C9B48A",
+      "primary": "#C8734F",
+      "background": "#FAF4EC",
+      "primaryDark": "#954A2E",
+      "tableHighlight": "#954A2E"
+    },
+    "effect": "petals",
+    "radius": 14,
+    "decoration": "baby-breath"
+  },
+  {
+    "id": "emerald-luxe",
+    "name": "Emerald Luxe",
+    "fonts": {
+      "body": "Montserrat",
+      "script": "Parisienne",
+      "display": "Playfair Display"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#C8A24C",
+      "text": "#12241C",
+      "light": "#DDEBE3",
+      "muted": "#6B7A72",
+      "accent": "#C8A24C",
+      "primary": "#2E7D5B",
+      "background": "#F5F7F4",
+      "primaryDark": "#1C4F3A",
+      "tableHighlight": "#1C4F3A"
+    },
+    "effect": "sparkles",
+    "radius": 12,
+    "decoration": "geometric"
+  },
+  {
+    "id": "lavender-dream",
+    "name": "Lavender Dream",
+    "fonts": {
+      "body": "Jost",
+      "script": "Great Vibes",
+      "display": "Cormorant Garamond"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#A68FCF",
+      "text": "#2A2438",
+      "light": "#ECE7F5",
+      "muted": "#7E7890",
+      "accent": "#BFC3CC",
+      "primary": "#A99BC9",
+      "background": "#F9F7FC",
+      "primaryDark": "#6B5B96",
+      "tableHighlight": "#6B5B96"
+    },
+    "effect": "sparkles",
+    "radius": 22,
+    "decoration": "baby-breath"
+  },
+  {
+    "id": "burgundy-wine",
+    "name": "Burgundy Wine",
+    "fonts": {
+      "body": "Montserrat",
+      "script": "Parisienne",
+      "display": "Playfair Display"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#C9A25E",
+      "text": "#2E1419",
+      "light": "#F3E1E2",
+      "muted": "#84696E",
+      "accent": "#C9A25E",
+      "primary": "#8C2F43",
+      "background": "#FBF6F4",
+      "primaryDark": "#5E1A2B",
+      "tableHighlight": "#5E1A2B"
+    },
+    "effect": "petals",
+    "radius": 16,
+    "decoration": "roses"
+  },
+  {
+    "id": "classic-bw",
+    "name": "Classic Black & White",
+    "fonts": {
+      "body": "Work Sans",
+      "script": "Allura",
+      "display": "Josefin Sans"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#111111",
+      "text": "#111111",
+      "light": "#ECECEC",
+      "muted": "#6B6B6B",
+      "accent": "#A0A0A0",
+      "primary": "#8C8C8C",
+      "background": "#FAFAFA",
+      "primaryDark": "#2B2B2B",
+      "tableHighlight": "#111111"
+    },
+    "effect": "confetti",
+    "radius": 4,
+    "decoration": "none"
+  },
+  {
+    "id": "champagne-neutral",
+    "name": "Champagne Neutral",
+    "fonts": {
+      "body": "Mulish",
+      "script": "Pinyon Script",
+      "display": "EB Garamond"
+    },
+    "colors": {
+      "card": "#FFFFFF",
+      "ring": "#C7A86F",
+      "text": "#2F2923",
+      "light": "#EFE7DB",
+      "muted": "#85796C",
+      "accent": "#D2BB8E",
+      "primary": "#B9A58A",
+      "background": "#FAF7F2",
+      "primaryDark": "#7A6752",
+      "tableHighlight": "#7A6752"
+    },
+    "effect": "confetti",
+    "radius": 20,
+    "decoration": "eucalyptus"
+  }
+]
