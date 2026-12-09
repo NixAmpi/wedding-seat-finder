@@ -17,6 +17,7 @@
   <script src="theme.js"></script>
   <script src="event.js"></script>
   <script src="plan.js" defer></script>
+  <script src="layout-tools.js" defer></script>
   <script src="admin.js" defer></script>
   <script src="pdf.js" defer></script>
   <script src="admin-pdf.js" defer></script>
@@ -268,20 +269,21 @@
         <!-- ===== Layout tab ===== -->
         <section class="panel panel-layout" id="panel-layout" role="tabpanel" aria-labelledby="tab-layout" hidden>
           <div class="toolbar" role="toolbar" aria-label="Layout tools">
-            <div class="tb-group tb-add">
-              <button type="button" class="tb-btn" data-add="round"><span aria-hidden="true">+</span> Round table</button>
-              <button type="button" class="tb-btn" data-add="long"><span aria-hidden="true">+</span> Long table</button>
-              <button type="button" class="tb-btn" data-add="rect"><span aria-hidden="true">+</span> VIP</button>
-              <button type="button" class="tb-btn" data-add="stage"><span aria-hidden="true">+</span> Stage</button>
-              <button type="button" class="tb-btn" data-add="dancefloor"><span aria-hidden="true">+</span> Dance floor</button>
-              <button type="button" class="tb-btn" data-add="label"><span aria-hidden="true">+</span> Label</button>
-              <button type="button" class="tb-btn" data-add="aisle"><span aria-hidden="true">+</span> Aisle</button>
-            </div>
-            <div class="tb-group tb-view">
+            <div class="tb-group">
               <button type="button" class="tb-icon" id="undoBtn" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
               <button type="button" class="tb-icon" id="redoBtn" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
               <span class="tb-sep" aria-hidden="true"></span>
-              <label class="toggle"><input type="checkbox" id="snapToggle" checked> <span>Snap to grid</span></label>
+              <button type="button" class="tb-btn" id="templatesBtn">Templates…</button>
+              <button type="button" class="tb-btn" id="mirrorBtn" title="Copy the left half of the room (or the selection) to the other side">Mirror</button>
+            </div>
+            <div class="tb-group tb-view">
+              <label class="toggle"><input type="checkbox" id="snapToggle" checked> <span>Snap</span></label>
+              <label class="visually-hidden" for="gridSize">Grid size</label>
+              <select class="select select-sm" id="gridSize" title="Grid size">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="40">40</option>
+              </select>
               <span class="tb-sep" aria-hidden="true"></span>
               <button type="button" class="tb-icon" id="zoomOutBtn" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
               <output class="zoom-level" id="zoomLevel">100%</output>
@@ -291,19 +293,35 @@
           </div>
 
           <div class="layout-main">
-            <div class="canvas-wrap" id="canvasWrap" tabindex="0"
-                 aria-label="Seat plan canvas. Drag objects to move them. With an object selected, arrow keys nudge it, Delete removes it, Ctrl+D duplicates it.">
-              <div class="canvas-stage" id="canvasStage"></div>
+            <div class="tool-rail" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical">
+              <button type="button" class="tool-btn" data-tool="select" aria-pressed="true" aria-label="Select and move (V)" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L10 19z"/></svg><kbd>V</kbd></button>
+              <button type="button" class="tool-btn" data-tool="rect" aria-pressed="false" aria-label="Rectangle (long table, stage, buffet…) (R)" title="Rectangle (long table, stage, buffet…) (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg><kbd>R</kbd></button>
+              <button type="button" class="tool-btn" data-tool="circle" aria-pressed="false" aria-label="Round table (O)" title="Round table (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg><kbd>O</kbd></button>
+              <button type="button" class="tool-btn" data-tool="wall" aria-pressed="false" aria-label="Line / wall (L)" title="Line / wall (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L10 8l10 4"/><circle cx="4" cy="18" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="20" cy="12" r="1.2"/></svg><kbd>L</kbd></button>
+              <button type="button" class="tool-btn" data-tool="aisle" aria-pressed="false" aria-label="Aisle / path (A)" title="Aisle / path (A)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="3 3"/><path d="M7 21c0-6 10-12 10-18"/></svg><kbd>A</kbd></button>
+              <button type="button" class="tool-btn" data-tool="text" aria-pressed="false" aria-label="Text label (T)" title="Text label (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><kbd>T</kbd></button>
+              <button type="button" class="tool-btn" data-tool="pen" aria-pressed="false" aria-label="Freehand pen (turns sketches into shapes) (P)" title="Freehand pen (turns sketches into shapes) (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 5-6 9-7s5 3 7 1"/><path d="M15 4l5 5-7 7-5-5z"/></svg><kbd>P</kbd></button>
+              <button type="button" class="tool-btn" data-tool="hand" aria-pressed="false" aria-label="Hand: pan and zoom (H)" title="Hand: pan and zoom (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 013 0v5V4.5a1.5 1.5 0 013 0V11V6a1.5 1.5 0 013 0v8c0 4-2.5 6-6 6s-5-2-7-5l-1.5-2.5a1.4 1.4 0 012.3-1.6z"/></svg><kbd>H</kbd></button>
+              <span class="tool-sep" aria-hidden="true"></span>
+              <button type="button" class="tool-btn tool-lock" id="toolLock" aria-pressed="false" aria-label="Keep the tool after drawing" title="Keep the tool after drawing (otherwise it goes back to Select)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
             </div>
-            <aside class="inspector" id="inspector" aria-label="Selected object"></aside>
+            <div class="canvas-col">
+              <div class="canvas-wrap" id="canvasWrap" tabindex="0"
+                   aria-label="Seat plan canvas. Pick a tool to draw. With objects selected, arrow keys nudge them, Delete removes them, Ctrl+D duplicates them.">
+                <div class="canvas-stage" id="canvasStage">
+                  <img class="bg-layer" id="bgLayer" alt="" hidden>
+                  <div class="plan-layer" id="planLayer"></div>
+                </div>
+              </div>
+              <p class="draw-hint" id="drawHint" aria-live="polite"></p>
+              <div class="sketch-chip" id="sketchChip" role="status" hidden>
+                <span id="sketchChipText"></span>
+                <button type="button" class="btn-text btn-text-sm" id="keepSketch">Keep as sketch</button>
+              </div>
+            </div>
+            <aside class="inspector" id="inspector" aria-label="Properties"></aside>
           </div>
-
-          <div class="arrange">
-            <span class="label">Auto-arrange tables</span>
-            <button type="button" class="tb-btn" data-arrange="zigzag">Two columns zigzag</button>
-            <button type="button" class="tb-btn" data-arrange="grid">Grid</button>
-            <button type="button" class="tb-btn" data-arrange="ushape">U-shape</button>
-          </div>
+          <input type="file" id="bgFile" accept="image/*,.pdf,application/pdf" hidden>
         </section>
 
         <!-- ===== Guests tab ===== -->
@@ -483,5 +501,92 @@
       </div>
     </form>
   </dialog>
+  <!-- ===== Layout: delete a table that has guests ===== -->
+  <dialog class="adm-dialog" id="moveDialog" aria-labelledby="moveTitle">
+    <form method="dialog" class="dlg-body">
+      <h2 class="dlg-title" id="moveTitle">Guests are seated here</h2>
+      <p class="dlg-text" id="moveText"></p>
+      <label class="ins-field">Move them to
+        <select class="select" id="moveTarget"></select>
+      </label>
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-ghost btn-sm" value="cancel">Keep the table</button>
+        <button type="button" class="btn btn-primary btn-sm" id="moveConfirm">Delete and move guests</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Layout: real-world scale ===== -->
+  <dialog class="adm-dialog" id="scaleDialog" aria-labelledby="scaleTitle">
+    <form method="dialog" class="dlg-body" id="scaleForm">
+      <h2 class="dlg-title" id="scaleTitle">Set the real size</h2>
+      <p class="dlg-text" id="scaleText"></p>
+      <div class="dlg-row">
+        <label class="ins-field">Length <input class="ins-input" id="scaleValue" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="10"></label>
+        <label class="ins-field">Unit
+          <select class="select" id="scaleUnit"><option value="m" selected>metres</option><option value="ft">feet</option></select>
+        </label>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="scaleCancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="scaleConfirm">Set scale</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Layout: array (many copies) ===== -->
+  <dialog class="adm-dialog" id="arrayDialog" aria-labelledby="arrayTitle">
+    <form method="dialog" class="dlg-body">
+      <h2 class="dlg-title" id="arrayTitle">Make copies</h2>
+      <p class="dlg-text">Copies of the selected object, numbered on from your last table.</p>
+      <div class="ins-grid">
+        <label class="ins-field">Pattern
+          <select class="select" id="arrPattern">
+            <option value="row">Row</option><option value="column">Column</option><option value="grid" selected>Grid</option><option value="zigzag">Zigzag</option><option value="arc">Arc</option>
+          </select>
+        </label>
+        <label class="ins-field">How many in total <input class="ins-input" id="arrCount" type="number" min="2" max="80" value="6"></label>
+        <label class="ins-field" id="arrDxRow">Across spacing <input class="ins-input" id="arrDx" type="number" step="5" value="80"></label>
+        <label class="ins-field" id="arrDyRow">Down spacing <input class="ins-input" id="arrDy" type="number" step="5" value="80"></label>
+        <label class="ins-field" id="arrColsRow">Columns <input class="ins-input" id="arrCols" type="number" min="1" value="3"></label>
+        <div class="ins-grid full" id="arrArcRow" hidden>
+          <label class="ins-field">Arc radius <input class="ins-input" id="arrRadius" type="number" min="20" step="10" value="160"></label>
+          <label class="ins-field">Arc angle ° <input class="ins-input" id="arrAngle" type="number" min="10" max="360" step="5" value="120"></label>
+        </div>
+      </div>
+      <p class="dlg-preview" id="arrUnitNote"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="arrayCancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="arrayConfirm">Make copies</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Layout: templates ===== -->
+  <dialog class="adm-dialog" id="templatesDialog" aria-labelledby="tplTitle">
+    <form method="dialog" class="dlg-body">
+      <h2 class="dlg-title" id="tplTitle">Start from a template</h2>
+      <p class="dlg-text">This replaces the current plan (Ctrl+Z brings it back). Tables are numbered 1, 2, 3… so guests keep their table numbers.</p>
+      <fieldset class="tpl-grid">
+        <legend class="visually-hidden">Template</legend>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="zigzag" checked><span><strong>Two-column zigzag</strong> Stage on top, tables staggered down both sides of the aisle</span></label>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="banquet"><span><strong>Banquet rows</strong> Long tables in rows facing the stage</span></label>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="ushape"><span><strong>U-shape</strong> Tables around three sides, open middle</span></label>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="garden"><span><strong>Garden clusters</strong> Round tables in loose groups</span></label>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="ballroom"><span><strong>Ballroom</strong> Rings of round tables around a centre dance floor</span></label>
+        <label class="tpl-opt"><input type="radio" name="tpl" value="blank"><span><strong>Blank</strong> An empty canvas to draw on</span></label>
+      </fieldset>
+      <div class="dlg-row">
+        <label class="ins-field">Tables <input class="ins-input" id="tplTables" type="number" min="0" max="80" value="10"></label>
+        <label class="ins-field">Seats per table <input class="ins-input" id="tplSeats" type="number" min="2" max="20" value="10"></label>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="tplCancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="tplApply">Use template</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Object actions" hidden></div>
 </body>
 </html>

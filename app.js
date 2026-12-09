@@ -119,7 +119,7 @@
   function setData(rawGuests, rawLayout) {
     state.layout = Plan.normalizeLayout(rawLayout);
     state.objById = {};
-    state.layout.objects.forEach(function (o) { if (Plan.SEATABLE[o.type]) state.objById[o.id] = o; });
+    state.layout.objects.forEach(function (o) { if (Plan.isSeatable(o)) state.objById[o.id] = o; });
     state.guests = (Array.isArray(rawGuests) ? rawGuests : [])
       .filter(function (g) { return g && g.name && g.table != null && String(g.table).trim(); })
       .map(function (g) {

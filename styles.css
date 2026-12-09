@@ -1020,7 +1020,13 @@ body { transition: opacity 260ms ease; }
 .t-vip { fill: var(--plan-vip-text); }
 .f-table { fill: var(--plan-table); }
 .t-table { fill: var(--plan-table-text); }
-.is-me .f-table, .is-me .f-vip { fill: var(--plan-me); }
+.is-me .f-table, .is-me .f-vip { fill: var(--plan-me) !important; } /* beats a custom table colour */
+.f-buffet { fill: color-mix(in srgb, var(--plan-vip) 70%, var(--plan-floor)); }
+.t-buffet { fill: var(--plan-vip-text); }
+.f-decor { fill: color-mix(in srgb, var(--primary) 22%, transparent); stroke: color-mix(in srgb, var(--primary) 55%, transparent); stroke-width: 1; }
+.s-wall { stroke: var(--plan-stage); }
+.s-sketch { stroke: color-mix(in srgb, var(--primary) 80%, var(--ink)); }
+.p-table-off .p-body { opacity: .75; }
 .is-me .p-label { fill: var(--plan-me-text); }
 .p-shadow { flood-color: var(--ink); }
 .f-chair { fill: var(--plan-chair); opacity: .55; }

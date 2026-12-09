@@ -176,6 +176,8 @@
   function Page(w, h) { this.w = w; this.h = h; this.ops = []; }
   Page.prototype.rect = function (x, y, w, h, o) { o = o || {}; this.ops.push({ t: 'rect', x: x, y: y, w: w, h: h, r: o.r || 0, fill: o.fill || null, stroke: o.stroke || null, lw: o.lw || 1, dash: o.dash || null }); };
   Page.prototype.circle = function (x, y, r, o) { o = o || {}; this.ops.push({ t: 'circle', x: x, y: y, r: r, fill: o.fill || null, stroke: o.stroke || null, lw: o.lw || 1 }); };
+  // polygon / polyline through absolute points [[x,y],…]; closed = filled shape
+  Page.prototype.poly = function (pts, o) { o = o || {}; if (pts && pts.length > 1) this.ops.push({ t: 'poly', pts: pts, closed: !!o.closed, fill: o.fill || null, stroke: o.stroke || null, lw: o.lw || 1, dash: o.dash || null, cap: o.cap || 'round' }); };
   Page.prototype.line = function (x1, y1, x2, y2, o) { o = o || {}; this.ops.push({ t: 'line', x: x1, y: y1, x2: x2, y2: y2, stroke: o.stroke || '#000000', lw: o.lw || 1, dash: o.dash || null, cap: o.cap || 'butt' }); };
   // text at baseline y; align left/center/right; ls in em; box = [left, right] it must stay inside (checked by the tests)
   Page.prototype.text = function (F, str, x, y, o) {
@@ -203,6 +205,10 @@
         case 'rect': o.push('<rect x="' + n2(op.x) + '" y="' + n2(op.y) + '" width="' + n2(op.w) + '" height="' + n2(op.h) + '"' + (op.r ? ' rx="' + n2(op.r) + '"' : '') + paint(op) + '/>'); break;
         case 'circle': o.push('<circle cx="' + n2(op.x) + '" cy="' + n2(op.y) + '" r="' + n2(op.r) + '"' + paint(op) + '/>'); break;
         case 'line': o.push('<line x1="' + n2(op.x) + '" y1="' + n2(op.y) + '" x2="' + n2(op.x2) + '" y2="' + n2(op.y2) + '" stroke="' + op.stroke + '" stroke-width="' + n2(op.lw) + '" stroke-linecap="' + op.cap + '"' + (op.dash ? ' stroke-dasharray="' + op.dash.join(' ') + '"' : '') + '/>'); break;
+        case 'poly':
+          o.push('<' + (op.closed ? 'polygon' : 'polyline') + ' points="' + op.pts.map(function (p) { return n2(p[0]) + ',' + n2(p[1]); }).join(' ') + '"' + paint(op) +
+            (op.stroke ? ' stroke-linecap="' + op.cap + '" stroke-linejoin="round"' : '') + '/>');
+          break;
         case 'text':
           var f = F[op.font];
           o.push('<text x="' + n2(op.x) + '" y="' + n2(op.y) + '" font-family="' + esc(f.css) + '" font-weight="' + f.cssWeight + '" font-style="' + f.cssStyle + '" font-size="' + n2(op.size) + '" fill="' + op.color + '"' +
@@ -270,6 +276,18 @@
             doc.setDrawColor(op.stroke); doc.setLineWidth(op.lw); doc.setLineDashPattern(op.dash || [], 0); doc.setLineCap(op.cap === 'round' ? 'round' : 'butt');
             doc.line(op.x, op.y, op.x2, op.y2);
             doc.setLineCap('butt');
+            return;
+          case 'poly':
+            st = pdfStyle(doc, op);
+            if (!st) return;
+            if (!op.closed) st = 'S';
+            var segs = [];
+            for (var i = 1; i < op.pts.length; i++) segs.push([op.pts[i][0] - op.pts[i - 1][0], op.pts[i][1] - op.pts[i - 1][1]]);
+            doc.setLineCap(op.cap === 'round' ? 'round' : 'butt');
+            doc.setLineJoin('round');
+            doc.lines(segs, op.pts[0][0], op.pts[0][1], [1, 1], st, op.closed);
+            doc.setLineCap('butt');
+            doc.setLineJoin('miter');
             return;
           case 'text':
             var f = F[op.font];
@@ -364,7 +382,7 @@
     return va !== vb ? va - vb : collator.compare(shortLabel(a), shortLabel(b));
   }
   function model(layout, guests) {
-    var tables = layout.objects.filter(function (o) { return P.SEATABLE[o.type]; }).slice().sort(tableOrder);
+    var tables = layout.objects.filter(function (o) { return P.isSeatable(o); }).slice().sort(tableOrder);
     var by = {}, unseated = [], all = [];
     tables.forEach(function (t) { by[t.id] = []; });
     guests.forEach(function (g) {
@@ -493,57 +511,97 @@
     var counts = {};
     b.M.tables.forEach(function (t) { counts[t.o.id] = t; });
     L.objects.forEach(function (ob) {
-      var bb = P.bbox(ob), extra = P.SEATABLE[ob.type] ? CAP * 1.6 : 0;
+      var bb = P.bbox(ob), extra = P.isSeatable(ob) ? CAP * 1.6 : 0;
       x0 = Math.min(x0, bb.x); y0 = Math.min(y0, bb.y); x1 = Math.max(x1, bb.x + bb.w); y1 = Math.max(y1, bb.y + bb.h + extra);
     });
     if (!isFinite(x0)) return;
     var s = Math.min(area.w / (x1 - x0), area.h / (y1 - y0));
     var ox = area.x + (area.w - (x1 - x0) * s) / 2 - x0 * s, oy = area.y + (area.h - (y1 - y0) * s) / 2 - y0 * s;
     var X = function (v) { return ox + v * s; }, Y = function (v) { return oy + v * s; };
-    var LAYER = { dancefloor: 0, aisle: 1, label: 2, stage: 3, rect: 4, long: 4, round: 4 };
-    var objs = L.objects.slice().sort(function (a, c) { return LAYER[a.type] - LAYER[c.type]; });
+    var XY = function (p) { return [X(p[0]), Y(p[1])]; };
+    var objs = L.objects.map(function (ob, i) { return { ob: ob, i: i }; })
+      .sort(function (a, c) { return (P.LAYER[a.ob.type] - P.LAYER[c.ob.type]) || (a.i - c.i); })
+      .map(function (x) { return x.ob; });
     var stroke = pal.tableStroke, slw = 0.7 * s;
+    // A custom colour from the editor, unless the poster is black & white.
+    function col(ob, fallback) { return ob.color && !pal.bw ? ob.color : fallback; }
+    // Box body: a rounded rect, or a polygon when the object is rotated.
+    function box(ob, style) {
+      if (ob.rotation) pg.poly(P.corners(ob).map(XY), { closed: true, fill: style.fill, stroke: style.stroke, lw: style.lw });
+      else pg.rect(X(ob.x), Y(ob.y), ob.w * s, ob.h * s, style);
+    }
+    function rotChair(ob, p) { var c = P.center(ob), q = P.rotatePt(p[0], p[1], c.x, c.y, ob.rotation || 0); return [q.x, q.y]; }
+    function boxLabel(ob, font, max, color, ls, upper) {
+      if (!ob.label) return;
+      var c = P.center(ob), txt = upper ? String(ob.label).toUpperCase() : String(ob.label);
+      var sideMin = ob.rotation ? Math.min(ob.w, ob.h) : ob.w;
+      var fsz = fitSize(F, font, txt, Math.min(max, (ob.rotation ? Math.min(ob.w, ob.h) : ob.h) * 0.34) * s, 3 * s, sideMin * 0.86 * s, ls || 0);
+      pg.text(F, txt, X(c.x), Y(c.y) + fsz * 0.36, { font: font, size: fsz, ls: ls || 0, color: color, align: 'center' });
+    }
     objs.forEach(function (ob) {
       var fs, t;
       switch (ob.type) {
+        case 'wall':
+          pg.poly(ob.points.map(XY), { stroke: col(ob, pal.bw ? '#555555' : pal.stage), lw: 3.5 * s, closed: false });
+          if (ob.closed) pg.line(X(ob.points[ob.points.length - 1][0]), Y(ob.points[ob.points.length - 1][1]), X(ob.points[0][0]), Y(ob.points[0][1]), { stroke: col(ob, pal.bw ? '#555555' : pal.stage), lw: 3.5 * s, cap: 'round' });
+          break;
+        case 'sketch':
+          pg.poly(ob.points.map(XY), { stroke: col(ob, pal.soft), lw: 2 * s });
+          break;
         case 'dancefloor':
-          pg.rect(X(ob.x), Y(ob.y), ob.w * s, ob.h * s, { fill: pal.dance, stroke: pal.bw ? '#8C8C8C' : null, lw: 0.5 * s, r: Math.min(18, ob.h / 3) * s });
+          box(ob, { fill: col(ob, pal.dance), stroke: pal.bw ? '#8C8C8C' : null, lw: 0.5 * s, r: Math.min(18, ob.h / 3) * s });
           fs = Math.min(8.5, ob.h * 0.16, ob.w * 1.4 / Math.max(1, ob.label.length) / 0.75) * s;
-          pg.text(F, ob.label.toUpperCase(), X(ob.x + ob.w / 2), Y(ob.y + ob.h / 2) + fs * 0.35, { size: fs, ls: 0.18, color: pal.danceText, align: 'center' });
+          pg.text(F, ob.label.toUpperCase(), X(P.center(ob).x), Y(P.center(ob).y) + fs * 0.35, { size: fs, ls: 0.18, color: pal.danceText, align: 'center' });
+          break;
+        case 'decor':
+          var dfill = col(ob, pal.dance), dline = pal.bw ? '#8C8C8C' : pal.soft;
+          if (ob.shape === 'ellipse') {
+            var dc = P.center(ob), ep = [];
+            for (var k = 0; k < 36; k++) { var an = k / 36 * Math.PI * 2; ep.push([dc.x + Math.cos(an) * ob.w / 2, dc.y + Math.sin(an) * ob.h / 2]); }
+            pg.poly(ep.map(function (p) { var q = P.rotatePt(p[0], p[1], dc.x, dc.y, ob.rotation || 0); return [X(q.x), Y(q.y)]; }), { closed: true, fill: dfill, stroke: dline, lw: 0.5 * s });
+          } else box(ob, { fill: dfill, stroke: dline, lw: 0.5 * s, r: Math.min(8, ob.w / 4, ob.h / 4) * s });
+          if (ob.label) {
+            fs = Math.min(8.5, ob.h * 0.3, ob.w * 1.4 / Math.max(1, ob.label.length) / 0.75) * s;
+            pg.text(F, ob.label.toUpperCase(), X(P.center(ob).x), Y(P.center(ob).y) + fs * 0.35, { size: fs, ls: 0.18, color: pal.soft, align: 'center' });
+          }
           break;
         case 'aisle':
-          pg.line(X(ob.x), Y(ob.y), X(ob.x), Y(ob.y + ob.h), { stroke: pal.gold, lw: 1.4 * s, dash: [0.01, 6 * s], cap: 'round' });
+          var ap = ob.points.map(XY);
+          for (var a2 = 1; a2 < ap.length; a2++) pg.line(ap[a2 - 1][0], ap[a2 - 1][1], ap[a2][0], ap[a2][1], { stroke: col(ob, pal.gold), lw: 1.4 * s, dash: [0.01, 6 * s], cap: 'round' });
           break;
         case 'label':
           fs = (ob.size || 8.5) * s;
-          pg.text(F, ob.label.toUpperCase(), X(ob.x), Y(ob.y) + fs * 0.35, { size: fs, ls: 0.18, color: pal.soft, align: 'center' });
+          pg.text(F, ob.label.toUpperCase(), X(ob.x), Y(ob.y) + fs * 0.35, { size: fs, ls: 0.18, color: col(ob, pal.soft), align: 'center' });
           break;
         case 'stage':
-          pg.rect(X(ob.x), Y(ob.y), ob.w * s, ob.h * s, { fill: pal.stage, stroke: stroke, lw: slw, r: Math.min(ob.h / 2, ob.w / 2, 14) * s });
-          fs = fitSize(F, 'uiBold', ob.label.toUpperCase(), Math.min(12, ob.h * 0.34) * s, 4 * s, ob.w * 0.8 * s, 0.25);
-          pg.text(F, ob.label.toUpperCase(), X(ob.x + ob.w / 2), Y(ob.y + ob.h / 2) + fs * 0.36, { font: 'uiBold', size: fs, ls: 0.25, color: pal.stageText, align: 'center' });
+          box(ob, { fill: col(ob, pal.stage), stroke: stroke, lw: slw, r: Math.min(ob.h / 2, ob.w / 2, 14) * s });
+          boxLabel(ob, 'uiBold', 12, pal.stageText, 0.25, true);
+          break;
+        case 'buffet':
+          box(ob, { fill: col(ob, pal.vip), stroke: stroke, lw: slw, r: Math.min(6, ob.h / 3) * s });
+          boxLabel(ob, 'uiBold', 11, pal.vipText, 0.15, true);
           break;
         default: // round / long / rect tables
           t = counts[ob.id];
-          var fill = ob.type === 'rect' ? pal.vip : pal.table, tc = ob.type === 'rect' ? pal.vipText : pal.tableText;
+          var fill = col(ob, ob.type === 'rect' ? pal.vip : pal.table), tc = ob.type === 'rect' ? pal.vipText : pal.tableText;
+          P.chairPoints(ob).forEach(function (p) {
+            var q = ob.type === 'round' ? p : rotChair(ob, p);
+            pg.circle(X(q[0]), Y(q[1]), (ob.type === 'round' ? 3.6 : 3.4) * s, { fill: pal.chair });
+          });
           if (ob.type === 'round') {
-            for (var c = 0; c < (ob.seats || 0); c++) {
-              var a = (c / ob.seats) * Math.PI * 2 - Math.PI / 2 + Math.PI / ob.seats;
-              pg.circle(X(ob.x + Math.cos(a) * (ob.r + 8)), Y(ob.y + Math.sin(a) * (ob.r + 8)), 3.6 * s, { fill: pal.chair });
-            }
             pg.circle(X(ob.x), Y(ob.y), ob.r * s, { fill: fill, stroke: stroke, lw: slw });
             fs = Math.min(16, ob.r * 0.76, (ob.r * 1.7) / (Math.max(1, String(ob.label).length) * 0.6)) * s;
             pg.text(F, ob.label, X(ob.x), Y(ob.y) + fs * 0.35, { font: 'display', size: fs, color: tc, align: 'center' });
           } else {
-            chairs(pg, ob, X, Y, s, pal.chair);
-            pg.rect(X(ob.x), Y(ob.y), ob.w * s, ob.h * s, { fill: fill, stroke: stroke, lw: slw, r: (ob.type === 'rect' ? Math.min(12, ob.w / 3, ob.h / 3) : Math.min(6, ob.h / 3)) * s });
-            var cx = X(ob.x + ob.w / 2), cy = Y(ob.y + ob.h / 2), parts = String(ob.label).split(' ');
-            if (ob.h > ob.w * 1.3 && parts.length > 1) {
+            box(ob, { fill: fill, stroke: stroke, lw: slw, r: (ob.type === 'rect' ? Math.min(12, ob.w / 3, ob.h / 3) : Math.min(6, ob.h / 3)) * s });
+            var cc = P.center(ob), cx = X(cc.x), cy = Y(cc.y), parts = String(ob.label).split(' ');
+            if (!ob.rotation && ob.h > ob.w * 1.3 && parts.length > 1) {
               var big = Math.min(17, ob.w * 0.36) * s, small = Math.min(9, ob.w * 0.2) * s;
               pg.text(F, parts[0].toUpperCase(), cx, cy - big * 0.35, { font: 'uiBold', size: small, ls: 0.15, color: tc, align: 'center' });
               pg.text(F, parts.slice(1).join(' '), cx, cy + big * 0.75, { font: 'display', size: big, color: tc, align: 'center' });
             } else {
-              fs = fitSize(F, 'display', ob.label, Math.min(15, ob.h * 0.5) * s, 3 * s, ob.w * 0.86 * s);
+              var lw = ob.rotation ? Math.min(ob.w, ob.h) : ob.w, lh = ob.rotation ? Math.min(ob.w, ob.h) : ob.h;
+              fs = fitSize(F, 'display', ob.label, Math.min(15, lh * 0.5) * s, 3 * s, lw * 0.86 * s);
               pg.text(F, ob.label, cx, cy + fs * 0.35, { font: 'display', size: fs, color: tc, align: 'center' });
             }
           }
@@ -554,19 +612,6 @@
           }
       }
     });
-  }
-  function chairs(pg, ob, X, Y, s, color) {
-    var n = ob.seats || 0;
-    if (!n) return;
-    var tall = ob.h >= ob.w, a = Math.ceil(n / 2), c = n - a;
-    function side(count, fixed, start, len, vertical) {
-      for (var k = 0; k < count; k++) {
-        var p = start + len * (k + 0.5) / count;
-        pg.circle(X(vertical ? fixed : p), Y(vertical ? p : fixed), 3.4 * s, { fill: color });
-      }
-    }
-    if (tall) { side(a, ob.x - 6.5, ob.y, ob.h, true); side(c, ob.x + ob.w + 6.5, ob.y, ob.h, true); }
-    else { side(a, ob.y - 6.5, ob.x, ob.w, false); side(c, ob.y + ob.h + 6.5, ob.x, ob.w, false); }
   }
 
   /* ======================= Multi-page lists: header, footer, column flow ======================= */
